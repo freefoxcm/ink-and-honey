@@ -9,11 +9,12 @@ const RULES = Object.freeze({
   sampleSpacing: 8,
   speed: 103,
   maxSpeed: 153,
-  heavyBeeMass: 1.55,
+  heavyBeeMass: 4.1,
+  heavyBeeSpeed: 131,
   hiveWarning: .7,
 });
 
-const CHARGE = Object.freeze({ range: 185, windup: .52, speed: 225, duration: .48, recovery: 2.25 });
+const CHARGE = Object.freeze({ range: 185, windup: .52, speed: 225, duration: .48, recovery: 2.25, mass: 1.55 });
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -197,7 +198,8 @@ function repelFromInk(round, bee) {
   const ry = contact.y + ny * RULES.lineRadius - body.y;
   const speed = bee.vx * nx + bee.vy * ny - inkSpeedAt(body, rx, ry, nx, ny);
   if (speed >= 0) return;
-  const mass = bee.type === "scout" ? .48 : bee.heavy || bee.type === "charge" ? RULES.heavyBeeMass : INK_PHYSICS.beeMass;
+  const mass = bee.heavy ? RULES.heavyBeeMass :
+    bee.type === "charge" ? CHARGE.mass : bee.type === "scout" ? .48 : INK_PHYSICS.beeMass;
   const inverseBeeMass = 1 / mass;
   const impulse = -1.42 * speed / (inverseBeeMass + inverseInkMass(body, rx, ry, nx, ny));
   bee.vx += nx * impulse * inverseBeeMass;
@@ -215,7 +217,7 @@ function repelFromInk(round, bee) {
   if (bee.flash <= 0 && speed < -12) {
     bee.flash = 0.18;
     round.bounces++;
-    round.effects.push({ x: bee.x, y: bee.y, age: 0, id: bee.id });
+    round.effects.push({ x: bee.x, y: bee.y, age: 0, id: bee.id, heavy: bee.heavy });
   }
 }
 
@@ -249,8 +251,9 @@ function steerBee(round, bee, dt) {
   const angle = Math.atan2(target.y - bee.y, target.x - bee.x);
   if (bee.type === "charge" && steerChargingBee(round, bee, dt, target, angle)) return;
   const wander = 0.29 * Math.sin(round.elapsed * 5.5 + bee.id * 1.58);
-  let vx = RULES.speed * Math.cos(angle + wander);
-  let vy = RULES.speed * Math.sin(angle + wander);
+  const approachSpeed = bee.heavy ? RULES.heavyBeeSpeed : RULES.speed;
+  let vx = approachSpeed * Math.cos(angle + wander);
+  let vy = approachSpeed * Math.sin(angle + wander);
   if (bee.wall > 0) {
     bee.wall = Math.max(0, bee.wall - dt);
     const turn = bee.turn * RULES.speed * 0.88;
@@ -363,6 +366,17 @@ function runEngineChecks() {
   const standing = simulate({ ...gapLevel, hives: [] }, upright);
   const tipped = simulate(gapLevel, upright);
   const gap = tipped.inkBody.path[0].y - RULES.lineRadius - (gapLevel.boxes[0].y + gapLevel.boxes[0].h);
+  function strikeWall(heavy) {
+    const body = createInkBody([{ x: 400, y: 290 }, { x: 400, y: 470 }]);
+    const round = { inkBody: body, bounces: 0, effects: [] };
+    repelFromInk(round, {
+      x: 388, y: 320, vx: heavy ? RULES.heavyBeeSpeed : RULES.speed, vy: 0,
+      radius: RULES.beeRadius + (heavy ? 2 : 0), heavy, flash: 0, turn: 1, id: 0,
+    });
+    return body;
+  }
+  const ordinaryHit = strikeWall(false);
+  const heavyHit = strikeWall(true);
   const ring = Array.from({ length: 41 }, (_, index) => {
     const angle = index * Math.PI / 20;
     return [398 + 44 * Math.cos(angle), 428 + 44 * Math.sin(angle)];
@@ -469,6 +483,10 @@ function runEngineChecks() {
     impactOpensGap: { pass: Math.abs(standing.inkBody.angle) < .02 && Math.abs(tipped.inkBody.angle) > .5 &&
         gap > RULES.beeRadius * 2 && tipped.phase === "loss" && tipped.bounces > 0,
       detail: "Bee impacts tip a wall away from its ceiling, opening a " + Math.round(gap) + " px gap." },
+    heavyImpactMovesInk: {
+      pass: heavyHit.vx > ordinaryHit.vx * 1.8 && Math.abs(heavyHit.spin) > Math.abs(ordinaryHit.spin) * 1.8,
+      detail: "A heavy bee pushes and rotates the same wall faster than an ordinary bee on impact.",
+    },
     ringRolls: { pass: rolled.inkBody.x > 448 && Math.abs(rolled.inkBody.angle) > .8 && rolled.bounces > 0,
       detail: "A round stroke translates and rotates along the grass in response to impacts." },
     inkFallsIntoPit: { pass: Math.abs(fallen.inkBody.y - pit.bottom + RULES.lineRadius) < 1,

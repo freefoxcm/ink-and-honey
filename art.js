@@ -684,11 +684,12 @@ function makePainter(canvas, createSurface, motion) {
 
   function particles(effects) {
     for (const effect of effects) {
-      for (let index = 0; index < 4; index++) {
-        const a = effect.id + index * 1.57;
-        const r = 8 + effect.age * 52;
-        const size = Math.max(.4, 2.3 - effect.age * 5);
-        ctx.globalAlpha = Math.max(0, 1 - effect.age / .39);
+      const count = effect.heavy ? 6 : 4;
+      ctx.globalAlpha = Math.max(0, 1 - effect.age / .39);
+      for (let index = 0; index < count; index++) {
+        const a = effect.id + index * Math.PI * 2 / count;
+        const r = 8 + effect.age * (effect.heavy ? 86 : 52);
+        const size = Math.max(.4, (effect.heavy ? 3.6 : 2.3) - effect.age * 5);
         oval(ctx, effect.x + Math.cos(a) * r, effect.y + Math.sin(a) * r, size, size, "#fff1a7");
       }
     }

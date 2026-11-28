@@ -10,7 +10,7 @@
   const oldSaveKey = "ink-and-honey-progress-v1";
   const stingMessage = "哎呀，小熊被蛰到了！";
   const beeBadges = {
-    heavy: { label: "重蜂", mark: "⬢" },
+    heavy: { label: "重蜂", mark: "重蜂" },
     charge: { label: "冲锋蜂", mark: "冲锋" },
     scout: { label: "钻缝蜂", mark: "钻缝" },
   };
