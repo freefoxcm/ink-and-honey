@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f3ea">
   <title>救我熊命</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23253b34'/%3E%3Cpath d='M9 26q11-25 22 0' fill='none' stroke='%23f7ca6a' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='28' r='3' fill='%23f7ca6a'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=16">
+  <link rel="stylesheet" href="./style.css?v=17">
   <script defer src="./levels.js?v=13"></script>
   <script defer src="./campaign.js?v=2"></script>
   <script defer src="./portrait.js?v=5"></script>
@@ -14,9 +14,9 @@
   <script defer src="./ink-physics.js?v=10"></script>
   <script defer src="./rescue-physics.js?v=6"></script>
   <script defer src="./engine.js?v=15"></script>
-  <script defer src="./art.js?v=28"></script>
+  <script defer src="./art.js?v=29"></script>
   <script defer src="./audio.js"></script>
-  <script defer src="./game.js?v=22"></script>
+  <script defer src="./game.js?v=23"></script>
 </head>
 <body>
   <main class="shell">
@@ -98,6 +98,13 @@
             <ol class="waves" id="waves" aria-label="蜂群出发顺序"></ol>
           </div>
         </div>
+        <aside class="tutorial" id="tutorial" aria-labelledby="tutorial-step" hidden>
+          <div>
+            <strong id="tutorial-step"></strong>
+            <p id="tutorial-instruction" aria-live="polite" aria-atomic="true"></p>
+          </div>
+          <button class="tutorial-skip" id="tutorial-skip" type="button">跳过教程</button>
+        </aside>
         <p class="sr-only" id="round-help"></p>
       </header>
       <div class="result-scrim" id="result" hidden>

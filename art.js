@@ -682,6 +682,18 @@ function makePainter(canvas, createSurface, motion) {
     ctx.setLineDash([]);
   }
 
+  function tutorialGuide(points) {
+    inkPath(points, "#fff6d9", 8, true);
+    inkPath(points, "#87500b", 3.5, true);
+    const start = points[0];
+    const finish = points.at(-1);
+    for (const { x, y } of [start, finish]) {
+      oval(ctx, x, y, 11, 11, "#fff6d9");
+      oval(ctx, x, y, 8, 8, "#87500b");
+    }
+    oval(ctx, finish.x, finish.y, 4.5, 4.5, "#fff6d9");
+  }
+
   function particles(effects) {
     for (const effect of effects) {
       const count = effect.heavy ? 6 : 4;
@@ -852,6 +864,7 @@ function makePainter(canvas, createSurface, motion) {
       const injured = stung || Boolean(round.rescue && round.phase === "loss" && round.failure !== "bees");
       honeyBear(bear, time, round.phase, injured, stung ? view.stingAge ?? 0 : null);
     }
+    if (ready && view.tutorialRoute) tutorialGuide(view.tutorialRoute);
     const ink = round.inkBody?.path ?? round.points;
     inkPath(ink, "#283b32", RULES.lineRadius * 2);
     if (ink.length) {

@@ -14,6 +14,11 @@
     charge: { label: "冲锋蜂", mark: "冲锋" },
     scout: { label: "钻缝蜂", mark: "钻缝" },
   };
+  const tutorialInstructions = [
+    ["按住实心圆，沿虚线绕过小熊。", "用方向键移动，按空格在起点落笔。"],
+    ["画到空心圆再松手，蜂群就会出发。画线会消耗墨水。", "沿虚线画到另一端，再按空格收笔。画线会消耗墨水。"],
+    ["蜜蜂会撞动墨线。倒计时归零时小熊安全就过关。"],
+  ];
   const stingRevealSeconds = 1.05;
   const previewSaveKey = "ink-and-honey-jungle-preview-v1";
   const lockIcon = '<svg class="node-lock" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="5" width="7" height="6" rx="1" fill="currentColor"/><path d="M4 5V3.6a2 2 0 0 1 4 0V5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
@@ -26,6 +31,7 @@
     announce: byId("announcement"), help: byId("round-help"), rule: byId("round-rule"),
     wind: byId("wind-indicator"), windArrow: byId("wind-arrow"),
     waves: byId("waves"),
+    tutorial: byId("tutorial"), tutorialStep: byId("tutorial-step"), tutorialInstruction: byId("tutorial-instruction"),
   };
   const best = readProgress(saveKey);
   const previewBest = readProgress(previewSaveKey);
@@ -44,10 +50,11 @@
   let waveNodes = [];
   let activeWave = -1;
   let sound = false;
+  let tutorialSkipped = false;
   let lag = 0;
   let time = 0;
   let lastFrame = performance.now();
-  const view = { age: 0, drawing: false, cursor: null, stingAge: null };
+  const view = { age: 0, drawing: false, cursor: null, stingAge: null, tutorialRoute: null };
 
   function setScreen(next) {
     if (screen === "game" && next !== "game") {
@@ -249,6 +256,9 @@
     view.stingAge = null;
     lag = 0;
     round = makeRound(PORTRAIT_LEVELS[levelIndex]);
+    const showTutorial = levelIndex === 0 && !best[round.level.id] && !tutorialSkipped;
+    view.tutorialRoute = showTutorial ? round.level.guide.map(([x, y]) =>
+      ({ x, y: Math.min(y, round.board.ground - RULES.lineRadius) })) : null;
     showWaves();
     closeResult();
     ui.notice.hidden = true;
@@ -314,6 +324,7 @@
   }
 
   function updateHud() {
+    updateTutorial();
     const waveIndex = round.phase === "ready" ? -1 : round.waves.findLastIndex(wave => round.elapsed >= wave.at);
     if (waveIndex !== activeWave) {
       waveNodes[activeWave]?.removeAttribute("aria-current");
@@ -348,6 +359,21 @@
         previousWind = direction;
       }
     }
+  }
+
+  function updateTutorial() {
+    const visible = view.tutorialRoute && (round.phase === "ready" || round.phase === "playing");
+    if (!visible) {
+      if (!ui.tutorial.hidden) ui.tutorial.hidden = true;
+      return;
+    }
+    const step = round.phase === "playing" ? 2 : Number(view.drawing);
+    const title = `新手教程 ${step + 1} / ${tutorialInstructions.length}`;
+    const [pointerText, keyboardText = pointerText] = tutorialInstructions[step];
+    const instruction = view.cursor ? keyboardText : pointerText;
+    if (ui.tutorial.hidden) ui.tutorial.hidden = false;
+    if (ui.tutorialStep.textContent !== title) ui.tutorialStep.textContent = title;
+    if (ui.tutorialInstruction.textContent !== instruction) ui.tutorialInstruction.textContent = instruction;
   }
 
   function announce(message) {
@@ -401,7 +427,7 @@
     ui.rule.hidden = true;
     ui.help.textContent = round.level.rescue?.releaseAt ? "小熊正沿脚印走向断口。" :
       round.rescue ? "接住小熊，守到倒计时归零。" : "蜂群出发了，小心防线被撞歪！";
-    announce(ui.help.textContent);
+    if (!view.tutorialRoute) announce(ui.help.textContent);
     audio.effect("start");
   }
 
@@ -561,6 +587,12 @@
     newRound(true);
   };
   ui.retry.addEventListener("click", retry);
+  byId("tutorial-skip").addEventListener("click", () => {
+    tutorialSkipped = true;
+    view.tutorialRoute = null;
+    updateTutorial();
+    field.focus({ preventScroll: true });
+  });
   byId("restart").addEventListener("click", retry);
   ui.next.addEventListener("click", () => selectLevel(nextLevel));
   byId("start").addEventListener("click", showMap);

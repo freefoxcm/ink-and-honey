@@ -335,6 +335,36 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #98601d; outline
   font-size: 11px;
   line-height: 1.35;
 }
+.tutorial {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 360px);
+  margin-inline: auto;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 2px 6px #634b3239;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tutorial strong { color: var(--gold); font-size: 12px; }
+.tutorial-skip {
+  min-height: 44px;
+  padding-inline: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  white-space: nowrap;
+  pointer-events: auto;
+}
 .round-waves {
   display: flex;
   flex: none;
